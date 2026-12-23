@@ -1,0 +1,12 @@
+import { Link } from 'react-router-dom'
+import { Heart, ShieldCheck, Users, Sparkles, ArrowRight, Search, CheckCircle2 } from 'lucide-react'
+const features = [
+  {icon: ShieldCheck, title:'Trusted community', text:'A thoughtful space for genuine matrimonial connections.'},
+  {icon: Users, title:'Meaningful matches', text:'Discover profiles and connect with people who share your values.'},
+  {icon: Sparkles, title:'A simpler journey', text:'Manage your profile and membership in one convenient place.'}
+]
+export default function Home() {
+  return <><section className="hero"><div className="hero-copy"><div className="eyebrow"><Heart size={15}/> A COMMUNITY THAT BRINGS HEARTS TOGETHER</div><h1>Some stories are written in the <em>stars.</em><br/>Let yours begin here.</h1><p>Find a meaningful connection with Baranwal Bandhan. A beautiful beginning to a journey built on trust, family and togetherness.</p><div className="hero-actions"><Link className="btn" to="/register">Create your profile <ArrowRight size={17}/></Link><Link className="btn btn-outline" to="/login">Member login</Link></div><div className="hero-note"><CheckCircle2 size={16}/> Your journey. Your values. Your choice.</div></div><div className="hero-art"><div className="art-orbit orbit-one"></div><div className="art-orbit orbit-two"></div><div className="couple-card"><div className="couple-symbol"><Heart size={54} fill="currentColor"/></div><span>Two hearts, one beautiful journey</span><b>Made for meaningful connections</b></div><div className="floating-note note-top">✦ A new beginning</div><div className="floating-note note-bottom">♡ Built on trust</div></div></section>
+  <section className="section features-section"><div className="section-heading"><span className="eyebrow">WHY BARANWAL BANDHAN</span><h2>More than a match.<br/><em>A connection that matters.</em></h2><p>Every meaningful relationship starts with a thoughtful first step.</p></div><div className="feature-grid">{features.map(({icon:Icon,title,text})=><article className="feature-card" key={title}><div className="feature-icon"><Icon/></div><h3>{title}</h3><p>{text}</p></article>)}</div></section>
+  <section className="cta-band"><div><span className="eyebrow light">YOUR NEXT CHAPTER STARTS HERE</span><h2>Ready to meet someone special?</h2><p>Create your profile and take the first step today.</p></div><Link className="btn btn-light" to="/register">Get started <ArrowRight size={17}/></Link></section></>
+}

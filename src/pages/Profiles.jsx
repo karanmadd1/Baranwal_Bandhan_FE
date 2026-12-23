@@ -1,0 +1,31 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Search, MapPin, BriefcaseBusiness, UserRound, ArrowLeft, Crown, Phone } from 'lucide-react'
+import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
+
+export function ProfileSearch() {
+  const [city,setCity]=useState(''), [profiles,setProfiles]=useState([]), [loading,setLoading]=useState(true), [error,setError]=useState('')
+  const load=async (e)=>{e?.preventDefault();setLoading(true);setError('');try{const r=await api.get('/api/profiles/search',{params:city?{city}:{}});setProfiles(Array.isArray(r.data)?r.data:(r.data?.content||[]))}catch(err){setError(err.response?.data?.message||'Could not load profiles. Please check backend/API access.')}finally{setLoading(false)}}
+  useEffect(()=>{load()},[])
+  return <><div className="page-title-row"><div><span className="eyebrow">DISCOVER</span><h1>Find your match</h1><p className="muted">Explore profiles from our community.</p></div></div><form className="search-bar" onSubmit={load}><MapPin/><input value={city} onChange={e=>setCity(e.target.value)} placeholder="Search by city, e.g. Varanasi"/><button className="btn"><Search size={16}/> Search</button></form>{error&&<div className="alert error">{error}</div>}{loading?<p className="muted">Loading profiles...</p>:profiles.length===0?<div className="empty-state"><Search size={30}/><h3>No profiles found</h3><p>Try another city or check back later.</p></div>:<div className="profile-grid">{profiles.map(p=><ProfileCard key={p.id} profile={p}/>)}</div>}</>
+}
+function ProfileCard({profile:p}) { const name=p.user?.name||p.name||'Community member'; return <article className="profile-card"><div className="profile-avatar">{name.charAt(0).toUpperCase()}</div><div className="profile-card-body"><span className="profile-tag">BARANWAL BANDHAN MEMBER</span><h3>{name}</h3><div className="profile-meta"><span><UserRound size={14}/> {p.age} years</span><span><MapPin size={14}/> {p.city}</span></div><p><BriefcaseBusiness size={15}/> {p.profession}</p><p className="profile-bio">{p.bio||'A member looking forward to a meaningful connection.'}</p><Link className="text-link" to={`/profiles/${p.id}`}>View profile <span>→</span></Link></div></article> }
+
+export function ProfileDetail() {
+  const {id}=useParams(), {user}=useAuth(), [profile,setProfile]=useState(null), [contact,setContact]=useState(''), [error,setError]=useState(''), [loading,setLoading]=useState(true)
+  useEffect(()=>{api.get(`/api/profiles/${id}`).then(r=>setProfile(r.data)).catch(()=>setError('Unable to load this profile.')).finally(()=>setLoading(false))},[id])
+  const reveal=async()=>{try{const r=await api.get(`/api/profiles/${id}/contact`);setContact(r.data.phone||'Contact information unavailable')}catch(e){setError(e.response?.data?.message||'Unable to retrieve contact details.')}}
+  if(loading)return <p>Loading profile...</p>
+  if(!profile)return <div className="alert error">{error||'Profile not found.'}</div>
+  const name=profile.user?.name||'Community member'
+  return <div className="detail-wrap"><Link to="/profiles" className="back-link"><ArrowLeft size={16}/> Back to matches</Link><article className="detail-card"><div className="detail-head"><div className="detail-avatar">{name.charAt(0)}</div><div><span className="profile-tag">MEMBER PROFILE</span><h1>{name}</h1><p className="muted">{profile.age} years · {profile.gender}</p></div></div><div className="detail-facts"><div><MapPin/><span>Location</span><b>{profile.city}</b></div><div><BriefcaseBusiness/><span>Profession</span><b>{profile.profession}</b></div></div><h3>About</h3><p>{profile.bio||'No introduction added yet.'}</p><div className="contact-panel"><div><b>Interested in connecting?</b><p>Contact visibility follows your membership eligibility.</p></div><button className="btn" onClick={reveal}><Phone size={16}/> View contact</button></div>{contact&&<div className="alert success">Phone: {contact}</div>}{error&&<div className="alert error">{error}</div>}</article></div>
+}
+
+export function MyProfile() {
+  const [form,setForm]=useState({age:'',gender:'',profession:'',city:'',bio:''}),[exists,setExists]=useState(false),[message,setMessage]=useState(''),[busy,setBusy]=useState(false)
+  useEffect(()=>{api.get('/api/profiles/me').then(r=>{setForm({age:r.data.age||'',gender:r.data.gender||'',profession:r.data.profession||'',city:r.data.city||'',bio:r.data.bio||''});setExists(true)}).catch(()=>{})},[])
+  const change=e=>setForm({...form,[e.target.name]:e.target.value})
+  const submit=async e=>{e.preventDefault();setBusy(true);setMessage('');try{await api({method:exists?'put':'post',url:exists?'/api/profiles/me':'/api/profiles',data:{...form,age:Number(form.age)}});setExists(true);setMessage('Profile saved successfully.')}catch(err){setMessage(err.response?.data?.message||'Could not save profile. Check required fields and backend.')}finally{setBusy(false)}}
+  return <><div className="page-title-row"><div><span className="eyebrow">YOUR STORY</span><h1>My profile</h1><p className="muted">Tell the community a little about yourself.</p></div></div><form className="panel form-panel" onSubmit={submit}><div className="form-grid"><label className="field"><span>Age</span><input type="number" min="18" max="60" name="age" value={form.age} onChange={change} required/></label><label className="field"><span>Gender</span><select name="gender" value={form.gender} onChange={change} required><option value="">Select gender</option><option>Male</option><option>Female</option><option>Other</option></select></label><label className="field"><span>Profession</span><input name="profession" value={form.profession} onChange={change} required placeholder="e.g. Software Engineer"/></label><label className="field"><span>City</span><input name="city" value={form.city} onChange={change} required placeholder="e.g. Varanasi"/></label><label className="field field-wide"><span>About you</span><textarea name="bio" rows="4" value={form.bio} onChange={change} placeholder="Share a little about your values, interests and hopes..."/></label></div>{message&&<div className="alert info">{message}</div>}<button className="btn" disabled={busy}>{busy?'Saving...':'Save profile'}</button></form></>
+}
